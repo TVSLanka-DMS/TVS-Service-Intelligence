@@ -61,6 +61,16 @@
     return null;
   }
 
+  /* Outlets that INFLOW DEALER WISE leaves out. Their target comes from the named row of INFLOW ACHIEVEMENT. */
+  const OUTLETS = { '70157': { name: 'TVS Lanka Pvt Ltd (C14)', town: 'Colombo', exec: 'Pradeep', row: 'c 14' } };
+  function outletTargets(wb, X) {
+    const n = sheetLike(wb, /inflow achievement/i), out = {}; if (!n) return out;
+    const rs = rows(wb, n, X), hi = findHeader(rs, ['rm', 'executive']); if (hi < 0) return out;
+    const cols = rs[hi].map((x, i) => [key(x).match(/^([a-z]{3})[a-z]* total target$/), i]).filter(c => c[0]);
+    for (const id in OUTLETS) { const r = rs.find(r => r.some(c => key(c) === OUTLETS[id].row)); if (r) for (const [m, i] of cols) (out[id] ||= {})[MON.indexOf(m[1].toUpperCase()) + 1] = Math.round(num(r[i])); }
+    return out;
+  }
+
   function readInflow(wb, X) {
     const n = sheetLike(wb, /inflow dealer wise/i); if (!n) return null;
     const rs = rows(wb, n, X), hi = findHeader(rs, ['dms code', 'new se', 'dealer name']);
@@ -73,6 +83,8 @@
       const t = {}; for (const m in tcol) t[m] = Math.round(num(r[tcol[m]]));
       dealers[id] = { name: norm(r[c('dealer name')]), town: norm(r[c('town')]), dist: norm(r[c('district')]), exec, t };
     }
+    const ot = outletTargets(wb, X);
+    for (const id in OUTLETS) if (!dealers[id]) { const { name, town, exec } = OUTLETS[id]; dealers[id] = { name, town, dist: '', exec, t: ot[id] || {} }; }
     const a = asOn(wb, X);
     return { year: a ? a[0] : null, dealers };
   }
@@ -104,6 +116,7 @@
     if (!inflow) warn.push('No inflow report yet: executives and targets are missing.');
     else if (!yearOk) warn.push(`Inflow report is for ${inflow.year}, job cards are for ${jobs.month}: targets hidden.`);
     else if (!Object.values(inflow.dealers).some(d => d.t[m] > 0)) warn.push(`Inflow report has no ${MON[m - 1]} targets.`);
+    if (yearOk) for (const id in OUTLETS) if (jobs.dealers[id] && !(inflow.dealers[id]?.t[m] > 0)) warn.push(`No target found for ${OUTLETS[id].name}.`);
     if (!psf) warn.push('No PSF report yet.');
     else if (!psfOk) warn.push(`PSF report is from a different month than the job cards (${jobs.month}): PSF hidden.`);
     const ids = new Set([...Object.keys(jobs.dealers), ...Object.keys(inflow?.dealers || {}), ...Object.keys(psfOk ? psf.dealers : {})]), out = [];

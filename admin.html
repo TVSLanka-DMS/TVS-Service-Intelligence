@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload reports - TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=2"></head><body><main style="max-width:760px">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload reports - TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=3"></head><body><main style="max-width:760px">
 <header><div><h1>Upload reports</h1><p class="sub">Files are read on this computer. Customer names, phone numbers and frame numbers are never published.</p></div></header>
 <div class="card"><h2>1. Passcodes</h2><p class="sub">Your manager passcode opens all executives. At least 10 characters. Use the same one every day.</p><label for="pass">Manager passcode</label><input id="pass" type="password" autocomplete="off"><label for="ep">Executive passcodes, one per line: Name = passcode</label><textarea id="ep" rows="6" spellcheck="false" placeholder="Leave empty to keep the published ones"></textarea><p class="sub">Needed only the first time or to change them. The names must match NEW SE in the inflow report. An executive sees only their own dealers.</p><div class="row"><button id="show">Show published passcodes</button></div><p id="pmsg" role="status" class="sub"></p></div>
 <div class="card"><h2>2. Excel files</h2><p class="sub">Job card dump, inflow report, PSF report. Add one or all three. A report you leave out keeps its last published numbers.</p>
@@ -8,7 +8,7 @@
 <label for="repo">Repository (owner/name)</label><input id="repo" type="text" placeholder="tvs-lanka-service/dashboard"><label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off">
 <label><input id="keep" type="checkbox">Remember passcode and token on this computer</label>
 <div class="row"><button id="pub" class="main" disabled>Publish to dashboard</button><button id="dl" disabled>Download data.json</button></div><p id="msg" role="status" style="margin-top:12px"></p></div></main>
-<script src="assets/xlsx.full.min.js"></script><script src="assets/core.js?v=2"></script><script>
+<script src="assets/xlsx.full.min.js"></script><script src="assets/core.js?v=3"></script><script>
 const $=i=>document.getElementById(i),{esc,sum}=Core,f=n=>n.toLocaleString('en-US'),NAMES={jobs:'Job card dump',inflow:'Inflow report',psf:'PSF report'},fresh={};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':''};
 const L=JSON.parse(localStorage.tvsAdmin||'{}');$('pass').value=L.pass||'';$('tok').value=L.tok||'';$('keep').checked=!!L.tok;
