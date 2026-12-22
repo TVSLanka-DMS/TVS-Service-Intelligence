@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css"></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=2"></head><body><main>
 <form id="login" class="card narrow" hidden><h1>TVS Lanka Service Dashboard</h1><p class="sub">Job cards and PSF by dealer</p>
 <label for="pass">Passcode</label><input id="pass" type="password" autocomplete="current-password" required>
 <label><input id="keep" type="checkbox" checked>Remember on this device</label><button class="main">Open dashboard</button><p id="msg" class="err" role="alert"></p></form>
@@ -7,7 +7,7 @@
 <div class="card"><h2>Job cards per day</h2><p id="csub" class="sub"></p><div id="chart" class="chart"></div><div id="days" class="days"></div></div>
 <div class="card"><h2 id="ttitle"></h2><p class="sub" id="tsub"></p><div class="scroll"><table id="tbl"></table></div></div>
 <p class="sub"><button id="out">Sign out</button></p></section><div id="tip" hidden></div></main>
-<script src="assets/core.js"></script><script>
+<script src="assets/core.js?v=2"></script><script>
 const $=i=>document.getElementById(i),{esc,sum,UNASSIGNED,MON}=Core,f=n=>Math.round(n).toLocaleString('en-US'),pc=x=>x==null?'–':(x*100).toFixed(1)+'%';
 let pass=localStorage.tvsPass||sessionStorage.tvsPass||'',raw='',D=null,exec=null,dealer=null,sort={k:'n',d:-1};
 async function load(first){
@@ -17,9 +17,9 @@ async function load(first){
   if(!pass){$('login').hidden=false;return}
   let p;try{p=await Core.decrypt(JSON.parse(t),pass)}catch{pass='';D=null;delete localStorage.tvsPass;delete sessionStorage.tvsPass;$('app').hidden=true;$('login').hidden=false;$('msg').textContent='Wrong passcode.';return}
   raw=t;D=p.view;D.at=p.publishedAt;$('login').hidden=true;$('app').hidden=false;setup()}
-function fromHash(){const h=decodeURIComponent(location.hash.slice(1));return D.execs.includes(h)?h:''}
+function fromHash(){if(D.only)return D.only;const h=decodeURIComponent(location.hash.slice(1));return D.execs.includes(h)?h:''}
 function setup(){D.execs=[...new Set(D.rows.map(r=>r.exec))].sort((a,b)=>(a===UNASSIGNED)-(b===UNASSIGNED)||a.localeCompare(b));
-  $('exec').innerHTML='<option value="">All executives</option>'+D.execs.map(e=>`<option>${esc(e)}</option>`).join('');exec=fromHash();draw()}
+  $('exec').innerHTML='<option value="">All executives</option>'+D.execs.map(e=>`<option>${esc(e)}</option>`).join('');exec=fromHash();$('exec').parentElement.hidden=!!D.only;draw()}
 function pick(e){location.hash=encodeURIComponent(e)}
 const meter=(x,exp)=>x==null?'':`<div class="meter"><i style="width:${Math.min(100,x*100)}%"></i>${exp!=null?`<u style="left:${exp*100}%"></u>`:''}</div>`;
 function draw(){
@@ -46,7 +46,7 @@ $('tbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datase
 $('exec').onchange=e=>pick(e.target.value);addEventListener('hashchange',()=>{if(D){exec=fromHash();dealer=null;draw();scrollTo(0,0)}});
 const tip=e=>{const c=e.target.closest?.('.col');$('tip').hidden=!c;if(c){$('tip').textContent=c.dataset.t;const b=c.getBoundingClientRect(),w=$('tip').offsetWidth;$('tip').style.left=Math.max(4,Math.min(innerWidth-w-4,b.left+b.width/2-w/2))+'px';$('tip').style.top=b.top-36+'px'}};
 document.addEventListener('pointerover',tip);document.addEventListener('focusin',tip);
-$('login').onsubmit=e=>{e.preventDefault();pass=$('pass').value;$('msg').textContent='';load(true).then(()=>{if(D){($('keep').checked?localStorage:sessionStorage).tvsPass=pass;$('pass').value=''}})};
+$('login').onsubmit=e=>{e.preventDefault();pass=$('pass').value.trim();$('msg').textContent='';load(true).then(()=>{if(D){($('keep').checked?localStorage:sessionStorage).tvsPass=pass;$('pass').value=''}})};
 $('out').onclick=()=>{delete localStorage.tvsPass;delete sessionStorage.tvsPass;location.reload()};
 load(true);setInterval(load,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>

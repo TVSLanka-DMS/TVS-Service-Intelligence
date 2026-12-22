@@ -130,15 +130,36 @@
     const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  async function encrypt(obj, pass) {
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await dkey(pass, salt), new TextEncoder().encode(JSON.stringify(obj)));
-    return { v: 1, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(ct)) };
+  /* items = [[object, passcode], ...] -> one file with one locked box each. A passcode opens only its own box. */
+  async function encrypt(items) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), boxes = [];
+    for (const [obj, pass] of items) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await dkey(pass, salt), new TextEncoder().encode(JSON.stringify(obj)));
+      boxes.push({ iv: b64(iv), data: b64(new Uint8Array(ct)) });
+    }
+    return { v: 2, salt: b64(salt), boxes };
   }
-  async function decrypt(box, pass) {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(box.iv) }, await dkey(pass, un64(box.salt)), un64(box.data));
-    return JSON.parse(new TextDecoder().decode(pt));
+  async function decrypt(file, pass) {
+    const k = await dkey(pass, un64(file.salt));
+    for (const b of file.boxes) {
+      let pt; try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(b.iv) }, k, un64(b.data)); } catch { continue; }
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+    throw Error('Wrong passcode.');
+  }
+  /* "Name = passcode" lines -> {name: passcode} */
+  function parsePasses(text, manager) {
+    const out = {}, used = new Set([manager]);
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue; const i = line.indexOf('='), n = norm(line.slice(0, i)), p = line.slice(i + 1).trim();
+      if (i < 1 || !n) throw Error(`Write each line as: Name = passcode. Check "${line.trim().slice(0, 30)}".`);
+      if (p.length < 10) throw Error(`The passcode for ${n} needs at least 10 characters.`);
+      if (out[n] || used.has(p)) throw Error(`${n}: name or passcode is used twice.`);
+      out[n] = p; used.add(p);
+    }
+    return out;
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  g.Core = { readWorkbook, build, sum, encrypt, decrypt, b64, esc, UNASSIGNED, MON };
+  g.Core = { readWorkbook, build, sum, encrypt, decrypt, parsePasses, b64, esc, UNASSIGNED, MON };
 })(globalThis);

@@ -17,16 +17,22 @@ Job cards, targets and PSF for each executive and their dealers.
 ## Every day
 
 1. Open `https://tvslanka-dms.github.io/TVS-Service-Intelligence/admin.html`.
-2. Enter the passcode and token. Tick **Remember** only on your own computer.
+2. Enter the manager passcode and token. Tick **Remember** only on your own computer.
 3. Add the Excel files. You can add only the job card dump; targets and PSF stay as last published.
 4. Click **Publish to dashboard**.
 
 At the start of a month, also add that month's inflow report (new targets) and PSF report.
 
-## Sharing with executives
+## Passcodes
 
-Send the link and the passcode separately. A link can open one executive directly: `https://tvslanka-dms.github.io/TVS-Service-Intelligence/#Buddika`.
-Everyone with the passcode can see all executives. To change the passcode, add all three reports in `admin.html` with the new one.
+Everyone uses the same link: https://tvslanka-dms.github.io/TVS-Service-Intelligence/. The passcode decides what opens.
+
+- **Executive passcode:** only that executive's dealers.
+- **Manager passcode:** all executives. `admin.html` needs this one, so keep it to yourself and managers.
+
+The first time, paste the executive passcodes into `admin.html`, one per line, as `Name = passcode`. They are kept, locked with the manager passcode, so later uploads need only the manager passcode. To change one, click **Show published passcodes**, edit the line, add a report and publish.
+
+Never write passcodes in this repository. An old passcode still opens old versions of `data.json` in the repository history.
 
 ## How numbers are counted
 
@@ -39,4 +45,4 @@ Everyone with the passcode can see all executives. To change the passcode, add a
 
 ## Privacy
 
-A public repository can be seen by anyone, so **never upload the Excel files to GitHub**. `admin.html` reads them on your computer and publishes only dealer totals, encrypted with the passcode.
+A public repository can be seen by anyone, so **never upload the Excel files to GitHub**. `admin.html` reads them on your computer and publishes only dealer totals, encrypted with the passcodes.

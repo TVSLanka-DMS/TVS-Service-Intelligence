@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload reports - TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css"></head><body><main style="max-width:760px">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload reports - TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=2"></head><body><main style="max-width:760px">
 <header><div><h1>Upload reports</h1><p class="sub">Files are read on this computer. Customer names, phone numbers and frame numbers are never published.</p></div></header>
-<div class="card"><h2>1. Dashboard passcode</h2><p class="sub">Executives type this to open the dashboard. At least 10 characters.</p><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="off"></div>
+<div class="card"><h2>1. Passcodes</h2><p class="sub">Your manager passcode opens all executives. At least 10 characters. Use the same one every day.</p><label for="pass">Manager passcode</label><input id="pass" type="password" autocomplete="off"><label for="ep">Executive passcodes, one per line: Name = passcode</label><textarea id="ep" rows="6" spellcheck="false" placeholder="Leave empty to keep the published ones"></textarea><p class="sub">Needed only the first time or to change them. The names must match NEW SE in the inflow report. An executive sees only their own dealers.</p><div class="row"><button id="show">Show published passcodes</button></div><p id="pmsg" role="status" class="sub"></p></div>
 <div class="card"><h2>2. Excel files</h2><p class="sub">Job card dump, inflow report, PSF report. Add one or all three. A report you leave out keeps its last published numbers.</p>
 <div id="drop" class="drop" style="margin-top:12px"><p>Drop Excel files here</p><div class="row" style="justify-content:center"><button id="choose">Choose files</button></div><input id="file" type="file" accept=".xlsx,.xls" multiple hidden></div>
 <ul id="files" class="files"></ul><div id="sum"></div></div>
@@ -8,7 +8,7 @@
 <label for="repo">Repository (owner/name)</label><input id="repo" type="text" placeholder="tvs-lanka-service/dashboard"><label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off">
 <label><input id="keep" type="checkbox">Remember passcode and token on this computer</label>
 <div class="row"><button id="pub" class="main" disabled>Publish to dashboard</button><button id="dl" disabled>Download data.json</button></div><p id="msg" role="status" style="margin-top:12px"></p></div></main>
-<script src="assets/xlsx.full.min.js"></script><script src="assets/core.js"></script><script>
+<script src="assets/xlsx.full.min.js"></script><script src="assets/core.js?v=2"></script><script>
 const $=i=>document.getElementById(i),{esc,sum}=Core,f=n=>n.toLocaleString('en-US'),NAMES={jobs:'Job card dump',inflow:'Inflow report',psf:'PSF report'},fresh={};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':''};
 const L=JSON.parse(localStorage.tvsAdmin||'{}');$('pass').value=L.pass||'';$('tok').value=L.tok||'';$('keep').checked=!!L.tok;
@@ -26,15 +26,22 @@ function preview(){const v=Core.build(fresh);if(!v){$('sum').innerHTML='';return
   $('sum').innerHTML=`<details><summary>Check totals by executive (these files only)</summary>${v.warn.map(w=>`<p class="sub">${esc(w)}</p>`).join('')}<div class="scroll" style="margin:10px 0"><table><tr><th>Executive</th><th>Job cards</th><th>Target</th><th>PSF due</th><th>PSF done</th></tr>${Object.entries(g).map(([e,q])=>{const s=sum(q);return`<tr><td>${esc(e)}</td><td>${f(s.n)}</td><td>${f(s.tgt)}</td><td>${f(s.due)}</td><td>${f(s.done)}</td></tr>`}).join('')}</table></div></details>`}
 async function api(m,body){const r=await fetch(`https://api.github.com/repos/${$('repo').value.trim()}/contents/data.json`,{method:m,cache:'no-store',headers:{Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
   if(r.status===404&&m==='GET')return null;if(!r.ok)throw Error({401:'GitHub did not accept the token. It may have expired.',403:'The token cannot write to this repository. Give it Contents: Read and write.',404:'Repository not found, or the token has no access to it.',409:'Someone else published just now. Try again.'}[r.status]||'GitHub error '+r.status);return r.json()}
-async function pack(old){const pass=$('pass').value;if(pass.length<10)throw Error('Enter a passcode of at least 10 characters.');let src={};
-  if(old){try{src=(await Core.decrypt(old,pass)).src}catch{if(['jobs','inflow','psf'].some(k=>!fresh[k]))throw Error('This passcode does not open the published data. Use the current passcode, or add all three files to set a new one.')}}
-  src={...src,...fresh};const view=Core.build(src);if(!view)throw Error('Add the job card dump first.');return{box:await Core.encrypt({publishedAt:new Date().toISOString(),view,src},pass),view}}
-async function run(b,fn){b.disabled=true;try{await fn()}catch(e){say(e.message==='Failed to fetch'?'Could not reach GitHub. Check your connection.':e.message,1)}b.disabled=false}
+async function pack(old){const pass=$('pass').value.trim();if(pass.length<10)throw Error('Enter a manager passcode of at least 10 characters.');let src={},passes={};
+  if(old){try{const p=await Core.decrypt(old,pass);if(!p.src)throw 0;src=p.src;passes=p.passes}catch{if(['jobs','inflow','psf'].some(k=>!fresh[k]))throw Error('This is not the current manager passcode. Use the current one, or add all three files to set a new one.')}}
+  src={...src,...fresh};const view=Core.build(src);if(!view)throw Error('Add the job card dump first.');
+  passes=$('ep').value.trim()?Core.parsePasses($('ep').value,pass):passes;if(Object.values(passes).includes(pass))throw Error('The manager passcode must differ from every executive passcode.');
+  const at=new Date().toISOString(),ex=[...new Set(view.rows.map(r=>r.exec))].filter(e=>e!==Core.UNASSIGNED),names=Object.keys(passes),none=ex.filter(e=>!passes[e]),extra=names.filter(n=>!ex.includes(n));
+  if(none.length)view.note=['No passcode for: '+none.join(', ')+'.'];if(extra.length)(view.note||=[]).push('Not in the inflow report: '+extra.join(', ')+'.');const notes=[...view.warn,...(view.note||[])];delete view.note;
+  const items=[[{publishedAt:at,view,src,passes},pass],...names.filter(n=>ex.includes(n)).map(n=>[{publishedAt:at,view:{...view,only:n,rows:view.rows.filter(r=>r.exec===n)}},passes[n]])];
+  return{box:await Core.encrypt(items),view,notes}}
+$('show').onclick=()=>run($('show'),async()=>{$('pmsg').textContent='';let r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Nothing has been published yet.');let p;try{p=await Core.decrypt(await r.json(),$('pass').value.trim())}catch{throw Error('Wrong manager passcode.')}if(!p.src)throw Error('That is an executive passcode, not the manager passcode.');
+  $('ep').value=Object.entries(p.passes).map(([n,x])=>n+' = '+x).join('\n');$('pmsg').textContent='Published passcodes shown above.'},'pmsg')
+async function run(b,fn,at='msg'){b.disabled=true;try{await fn()}catch(e){const t=e.message==='Failed to fetch'?'Could not connect. Check your internet connection.':e.message;if(at==='msg')say(t,1);else $(at).textContent=t}b.disabled=false}
 $('pub').onclick=()=>run($('pub'),async()=>{if(!/^[\w.-]+\/[\w.-]+$/.test($('repo').value.trim()))throw Error('Enter the repository as owner/name.');if(!$('tok').value.trim())throw Error('Paste the GitHub token.');
   say('Publishing …');const cur=await api('GET');let old=null;if(cur)old=JSON.parse(atob(cur.content.replace(/\s/g,'')));
-  const {box,view}=await pack(old);await api('PUT',{message:'Update dashboard data',content:btoa(JSON.stringify(box)),...(cur?{sha:cur.sha}:{})});
+  const {box,view,notes}=await pack(old);await api('PUT',{message:'Update dashboard data',content:btoa(JSON.stringify(box)),...(cur?{sha:cur.sha}:{})});
   if($('keep').checked)localStorage.tvsAdmin=JSON.stringify({pass:$('pass').value,tok:$('tok').value.trim(),repo:$('repo').value.trim()});else delete localStorage.tvsAdmin;
-  say(`Published ${f(sum(view.rows).n)} job cards. The dashboard updates in 1–2 minutes.${view.warn.length?' Note: '+view.warn.join(' '):''}`)});
+  say(`Published ${f(sum(view.rows).n)} job cards. The dashboard updates in 1–2 minutes.${notes.length?' Note: '+notes.join(' '):''}`)});
 $('dl').onclick=()=>run($('dl'),async()=>{let old=null;try{const r=await fetch('data.json?t='+Date.now());if(r.ok)old=await r.json()}catch{}
-  const {box,view}=await pack(old),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));a.download='data.json';a.click();say('Downloaded. Upload data.json to the repository, next to index.html.'+(view.warn.length?' Note: '+view.warn.join(' '):''))});
+  const {box,notes}=await pack(old),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));a.download='data.json';a.click();say('Downloaded. Upload data.json to the repository, next to index.html.'+(notes.length?' Note: '+notes.join(' '):''))});
 </script></body></html>
