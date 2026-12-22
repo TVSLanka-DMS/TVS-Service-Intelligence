@@ -1,0 +1,36 @@
+:root{color-scheme:light;--bg:#f5f6f8;--card:#fff;--ink:#191919;--ink2:#5f6368;--line:#e3e5e8;--s1:#257de0;--track:#e4ebf3;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101113;--card:#191919;--ink:#efefef;--ink2:#a6a6a6;--line:#303236;--s1:#338ced;--track:#2b3440;--bad:#ff8a80}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:21px;margin:0}h2{font-size:16px;margin:0 0 2px}p{margin:0}.sub{color:var(--ink2);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.narrow{max-width:420px;margin:12vh auto 0}
+label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 4px}
+input,select,button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;max-width:100%}
+input[type=text],input[type=password]{width:100%}input[type=checkbox]{min-height:0;margin-right:8px}
+select{min-width:200px}button{cursor:pointer}button.main{background:#1b64be;border-color:#1b64be;color:#fff;font-weight:600}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpis .card{margin:0}
+.kpi b{display:block;font-size:30px;line-height:1.2;font-weight:650}
+.meter{position:relative;height:8px;border-radius:4px;background:var(--track);margin:8px 0 6px}.meter i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--s1)}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.chart{display:flex;align-items:flex-end;gap:2px;height:170px;margin-top:22px;border-bottom:1px solid var(--line)}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+.col i{display:block;width:100%;max-width:24px;background:var(--s1);border-radius:4px 4px 0 0}.col:hover i,.col:focus i{opacity:.75}
+.col em{font-style:normal;font-size:12px;color:var(--ink2)}
+.days{display:flex;gap:2px;font-size:11px;color:var(--ink2);text-align:center;margin-top:4px}.days span{flex:1;min-width:0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 10px;border-radius:6px;font-size:13px;z-index:9}
+.scroll{overflow-x:auto;margin:10px -16px -16px;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--ink2);font-weight:600}th button{all:unset;cursor:pointer;padding:4px 0}th button:focus-visible{outline:2px solid var(--s1)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);white-space:normal;min-width:150px;max-width:240px}
+tr:last-child td{border-bottom:0}tr.total td{font-weight:650}td .meter{width:90px;margin:4px 0 0 auto}
+td button.link{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--s1)}
+.warn{border-left:4px solid #f2a600}.err{color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px 16px;text-align:center}.drop.on{border-color:var(--s1)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.files{list-style:none;padding:0;margin:12px 0 0}.files li{padding:8px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--ink2);padding:10px 0;font-size:13px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:24px}.kpis .card{padding:12px}main{padding:12px}select{width:100%}header>div{width:100%}.days span:nth-child(even){visibility:hidden}th:first-child,td:first-child{min-width:130px;max-width:150px}}

@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Upload reports - TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css"></head><body><main style="max-width:760px">
+<header><div><h1>Upload reports</h1><p class="sub">Files are read on this computer. Customer names, phone numbers and frame numbers are never published.</p></div></header>
+<div class="card"><h2>1. Dashboard passcode</h2><p class="sub">Executives type this to open the dashboard. At least 10 characters.</p><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="off"></div>
+<div class="card"><h2>2. Excel files</h2><p class="sub">Job card dump, inflow report, PSF report. Add one or all three. A report you leave out keeps its last published numbers.</p>
+<div id="drop" class="drop" style="margin-top:12px"><p>Drop Excel files here</p><div class="row" style="justify-content:center"><button id="choose">Choose files</button></div><input id="file" type="file" accept=".xlsx,.xls" multiple hidden></div>
+<ul id="files" class="files"></ul><div id="sum"></div></div>
+<div class="card"><h2>3. Publish</h2><p class="sub">Paste a GitHub access token once. It must have Contents: Read and write on this repository only.</p>
+<label for="repo">Repository (owner/name)</label><input id="repo" type="text" placeholder="tvs-lanka-service/dashboard"><label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off">
+<label><input id="keep" type="checkbox">Remember passcode and token on this computer</label>
+<div class="row"><button id="pub" class="main" disabled>Publish to dashboard</button><button id="dl" disabled>Download data.json</button></div><p id="msg" role="status" style="margin-top:12px"></p></div></main>
+<script src="assets/xlsx.full.min.js"></script><script src="assets/core.js"></script><script>
+const $=i=>document.getElementById(i),{esc,sum}=Core,f=n=>n.toLocaleString('en-US'),NAMES={jobs:'Job card dump',inflow:'Inflow report',psf:'PSF report'},fresh={};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':''};
+const L=JSON.parse(localStorage.tvsAdmin||'{}');$('pass').value=L.pass||'';$('tok').value=L.tok||'';$('keep').checked=!!L.tok;
+const gh=location.hostname.match(/^(.+)\.github\.io$/);$('repo').value=L.repo||(gh?gh[1]+'/'+(location.pathname.split('/').length>2?location.pathname.split('/')[1]:location.hostname):'');
+$('choose').onclick=()=>$('file').click();$('file').onchange=e=>{take([...e.target.files]);e.target.value=''};
+for(const n of['dragover','dragleave','drop'])$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('on',n==='dragover');if(n==='drop')take([...e.dataTransfer.files])});
+async function take(fs){for(const x of fs){const li=document.createElement('li');li.textContent='Reading '+x.name+' …';$('files').append(li);await new Promise(r=>setTimeout(r,30));
+  try{const {kind,data}=Core.readWorkbook(XLSX.read(await x.arrayBuffer(),{dense:true,cellFormula:false,cellHTML:false,cellText:false}),XLSX);fresh[kind]=data;let t='';
+    if(kind==='jobs'){t=`${f(data.raw)} rows, ${f(data.raw-data.unique)} duplicates removed, ${f(data.unique)} job cards (${data.month})`;if(data.used!==data.unique)t+=`. ${f(data.unique-data.used)} not counted: other month or no date`}
+    else t=`${f(Object.keys(data.dealers).length)} dealers`;
+    li.innerHTML=`<b>${NAMES[kind]}</b> <span class="sub">${esc(x.name)}</span><br>${esc(t)}`}
+  catch(e){li.innerHTML=`<b>${esc(x.name)}</b><br><span class="err">${esc(e.message)}</span>`}}
+  preview();const ok=Object.keys(fresh).length>0;$('pub').disabled=$('dl').disabled=!ok}
+function preview(){const v=Core.build(fresh);if(!v){$('sum').innerHTML='';return}const g={};v.rows.forEach(r=>(g[r.exec]||=[]).push(r));
+  $('sum').innerHTML=`<details><summary>Check totals by executive (these files only)</summary>${v.warn.map(w=>`<p class="sub">${esc(w)}</p>`).join('')}<div class="scroll" style="margin:10px 0"><table><tr><th>Executive</th><th>Job cards</th><th>Target</th><th>PSF due</th><th>PSF done</th></tr>${Object.entries(g).map(([e,q])=>{const s=sum(q);return`<tr><td>${esc(e)}</td><td>${f(s.n)}</td><td>${f(s.tgt)}</td><td>${f(s.due)}</td><td>${f(s.done)}</td></tr>`}).join('')}</table></div></details>`}
+async function api(m,body){const r=await fetch(`https://api.github.com/repos/${$('repo').value.trim()}/contents/data.json`,{method:m,cache:'no-store',headers:{Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+  if(r.status===404&&m==='GET')return null;if(!r.ok)throw Error({401:'GitHub did not accept the token. It may have expired.',403:'The token cannot write to this repository. Give it Contents: Read and write.',404:'Repository not found, or the token has no access to it.',409:'Someone else published just now. Try again.'}[r.status]||'GitHub error '+r.status);return r.json()}
+async function pack(old){const pass=$('pass').value;if(pass.length<10)throw Error('Enter a passcode of at least 10 characters.');let src={};
+  if(old){try{src=(await Core.decrypt(old,pass)).src}catch{if(['jobs','inflow','psf'].some(k=>!fresh[k]))throw Error('This passcode does not open the published data. Use the current passcode, or add all three files to set a new one.')}}
+  src={...src,...fresh};const view=Core.build(src);if(!view)throw Error('Add the job card dump first.');return{box:await Core.encrypt({publishedAt:new Date().toISOString(),view,src},pass),view}}
+async function run(b,fn){b.disabled=true;try{await fn()}catch(e){say(e.message==='Failed to fetch'?'Could not reach GitHub. Check your connection.':e.message,1)}b.disabled=false}
+$('pub').onclick=()=>run($('pub'),async()=>{if(!/^[\w.-]+\/[\w.-]+$/.test($('repo').value.trim()))throw Error('Enter the repository as owner/name.');if(!$('tok').value.trim())throw Error('Paste the GitHub token.');
+  say('Publishing …');const cur=await api('GET');let old=null;if(cur)old=JSON.parse(atob(cur.content.replace(/\s/g,'')));
+  const {box,view}=await pack(old);await api('PUT',{message:'Update dashboard data',content:btoa(JSON.stringify(box)),...(cur?{sha:cur.sha}:{})});
+  if($('keep').checked)localStorage.tvsAdmin=JSON.stringify({pass:$('pass').value,tok:$('tok').value.trim(),repo:$('repo').value.trim()});else delete localStorage.tvsAdmin;
+  say(`Published ${f(sum(view.rows).n)} job cards. The dashboard updates in 1–2 minutes.${view.warn.length?' Note: '+view.warn.join(' '):''}`)});
+$('dl').onclick=()=>run($('dl'),async()=>{let old=null;try{const r=await fetch('data.json?t='+Date.now());if(r.ok)old=await r.json()}catch{}
+  const {box,view}=await pack(old),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));a.download='data.json';a.click();say('Downloaded. Upload data.json to the repository, next to index.html.'+(view.warn.length?' Note: '+view.warn.join(' '):''))});
+</script></body></html>

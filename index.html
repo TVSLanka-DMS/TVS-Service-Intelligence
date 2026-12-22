@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css"></head><body><main>
+<form id="login" class="card narrow" hidden><h1>TVS Lanka Service Dashboard</h1><p class="sub">Job cards and PSF by dealer</p>
+<label for="pass">Passcode</label><input id="pass" type="password" autocomplete="current-password" required>
+<label><input id="keep" type="checkbox" checked>Remember on this device</label><button class="main">Open dashboard</button><p id="msg" class="err" role="alert"></p></form>
+<section id="app" hidden><header><div><h1 id="title"></h1><p id="asof" class="sub"></p></div><div><label for="exec">Executive</label><select id="exec"></select></div></header>
+<div id="warn" class="card warn" hidden></div><div id="kpis" class="kpis"></div>
+<div class="card"><h2>Job cards per day</h2><p id="csub" class="sub"></p><div id="chart" class="chart"></div><div id="days" class="days"></div></div>
+<div class="card"><h2 id="ttitle"></h2><p class="sub" id="tsub"></p><div class="scroll"><table id="tbl"></table></div></div>
+<p class="sub"><button id="out">Sign out</button></p></section><div id="tip" hidden></div></main>
+<script src="assets/core.js"></script><script>
+const $=i=>document.getElementById(i),{esc,sum,UNASSIGNED,MON}=Core,f=n=>Math.round(n).toLocaleString('en-US'),pc=x=>x==null?'–':(x*100).toFixed(1)+'%';
+let pass=localStorage.tvsPass||sessionStorage.tvsPass||'',raw='',D=null,exec=null,dealer=null,sort={k:'n',d:-1};
+async function load(first){
+  let t;try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.status===404)throw Error('No data has been published yet.');if(!r.ok)throw Error('Could not load the data. Try again.');t=await r.text()}
+  catch(e){if(first||!D){$('login').hidden=false;$('msg').textContent=e.message==='Failed to fetch'?'Could not load the data. Check your connection.':e.message}return}
+  if(t===raw&&D)return;
+  if(!pass){$('login').hidden=false;return}
+  let p;try{p=await Core.decrypt(JSON.parse(t),pass)}catch{pass='';D=null;delete localStorage.tvsPass;delete sessionStorage.tvsPass;$('app').hidden=true;$('login').hidden=false;$('msg').textContent='Wrong passcode.';return}
+  raw=t;D=p.view;D.at=p.publishedAt;$('login').hidden=true;$('app').hidden=false;setup()}
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));return D.execs.includes(h)?h:''}
+function setup(){D.execs=[...new Set(D.rows.map(r=>r.exec))].sort((a,b)=>(a===UNASSIGNED)-(b===UNASSIGNED)||a.localeCompare(b));
+  $('exec').innerHTML='<option value="">All executives</option>'+D.execs.map(e=>`<option>${esc(e)}</option>`).join('');exec=fromHash();draw()}
+function pick(e){location.hash=encodeURIComponent(e)}
+const meter=(x,exp)=>x==null?'':`<div class="meter"><i style="width:${Math.min(100,x*100)}%"></i>${exp!=null?`<u style="left:${exp*100}%"></u>`:''}</div>`;
+function draw(){
+  const [y,m]=D.month.split('-'),mn=MON[m-1][0]+MON[m-1].slice(1).toLowerCase(),exp=D.lastDay/D.days;$('exec').value=exec;
+  const rs=D.rows.filter(r=>!exec||r.exec===exec),s=sum(rs),one=dealer&&rs.find(r=>r.id===dealer);if(!one)dealer=null;
+  $('title').textContent=exec||'TVS Lanka Service';$('asof').textContent=`Job cards up to ${D.lastDay} ${mn} ${y}`+(D.psfAsOn?` · PSF as on ${D.psfAsOn[2]} ${mn}`:'')+` · Updated ${new Date(D.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}`;
+  $('warn').hidden=!D.warn.length;$('warn').innerHTML=D.warn.map(w=>`<p>${esc(w)}</p>`).join('');
+  $('kpis').innerHTML=[['Job cards',f(s.n),`Paid ${f(s.paid)} · Free ${f(s.free)} · Other ${f(s.other)}`],
+   ['Target achieved',pc(s.ach),s.tgt?`${meter(s.ach,exp)}${f(s.nT)} of ${f(s.tgt)}. Mark: ${pc(exp)} of the month gone`:'No target'],
+   ['PSF done',pc(s.psf),s.due?`${meter(s.psf)}${f(s.done)} of ${f(s.due)} due. Dissatisfied ${f(s.dis)}, attended ${f(s.att)}`:'No PSF data'],
+   ['Job cards not closed',f(s.open),s.n?`${pc(s.open/s.n)} of job cards`:'']].map(k=>`<div class="card kpi"><span class="sub">${k[0]}</span><b>${k[1]}</b><div class="sub">${k[2]}</div></div>`).join('');
+  const day=(one||s).daily.slice(0,D.days),mx=Math.max(...day,1);$('csub').innerHTML=one?`${esc(one.name)} <button id="clr">Show all dealers</button>`:exec?'All dealers of '+esc(exec):'All dealers';
+  if(one)$('clr').onclick=()=>{dealer=null;draw()};
+  $('chart').innerHTML=day.map((v,i)=>`<div class="col" tabindex="0" aria-label="${i+1} ${mn}: ${v} job cards" data-t="${i+1} ${mn}: ${f(v)} job cards">${v===mx?`<em>${f(v)}</em>`:''}<i style="height:${v/mx*88}%"></i></div>`).join('');
+  $('days').innerHTML=day.map((_,i)=>`<span>${i+1}</span>`).join('');
+  const byE=!exec,items=byE?D.execs.map(e=>{const q=D.rows.filter(r=>r.exec===e);return{id:e,name:e,town:q.length+' dealers',...sum(q)}}):rs.map(r=>({...r,...sum([r]),id:r.id,name:r.name}));
+  const C=[['name',byE?'Executive':'Dealer'],['n','Job cards'],['tgt','Target'],['ach','Achieved'],['paid','Paid'],['free','Free'],['other','Other'],['open','Not closed'],['due','PSF due'],['done','PSF done'],['psf','PSF %']];
+  items.sort((a,b)=>sort.k==='name'?sort.d*a.name.localeCompare(b.name):sort.d*((a[sort.k]??-1)-(b[sort.k]??-1)));
+  $('ttitle').textContent=byE?'By executive':'By dealer';$('tsub').textContent=byE?'Select an executive to see their dealers':'Select a dealer to see its job cards per day';
+  const row=(r,t)=>`<tr${t?' class="total"':''}><td>${t?'Total':`<button class="link" data-id="${esc(r.id)}">${esc(r.name)}</button><div class="sub">${esc(r.town)}</div>`}</td><td>${f(r.n)}</td><td>${r.tgt?f(r.tgt):'–'}</td><td>${pc(r.ach)}${meter(r.ach,exp)}</td><td>${f(r.paid)}</td><td>${f(r.free)}</td><td>${f(r.other)}</td><td>${f(r.open)}</td><td>${f(r.due)}</td><td>${f(r.done)}</td><td>${pc(r.psf)}${meter(r.psf)}</td></tr>`;
+  $('tbl').innerHTML=`<thead><tr>${C.map(c=>`<th aria-sort="${sort.k===c[0]?(sort.d<0?'descending':'ascending'):'none'}"><button data-k="${c[0]}">${c[1]}${sort.k===c[0]?(sort.d<0?' ↓':' ↑'):''}</button></th>`).join('')}</tr></thead><tbody>${items.map(r=>row(r)).join('')}${row(s,1)}</tbody>`;
+}
+$('tbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){const k=b.dataset.k;sort=sort.k===k?{k,d:-sort.d}:{k,d:k==='name'?1:-1};draw()}else if(!exec)pick(b.dataset.id);else{dealer=b.dataset.id;draw();$('chart').scrollIntoView({block:'center'})}};
+$('exec').onchange=e=>pick(e.target.value);addEventListener('hashchange',()=>{if(D){exec=fromHash();dealer=null;draw();scrollTo(0,0)}});
+const tip=e=>{const c=e.target.closest?.('.col');$('tip').hidden=!c;if(c){$('tip').textContent=c.dataset.t;const b=c.getBoundingClientRect(),w=$('tip').offsetWidth;$('tip').style.left=Math.max(4,Math.min(innerWidth-w-4,b.left+b.width/2-w/2))+'px';$('tip').style.top=b.top-36+'px'}};
+document.addEventListener('pointerover',tip);document.addEventListener('focusin',tip);
+$('login').onsubmit=e=>{e.preventDefault();pass=$('pass').value;$('msg').textContent='';load(true).then(()=>{if(D){($('keep').checked?localStorage:sessionStorage).tvsPass=pass;$('pass').value=''}})};
+$('out').onclick=()=>{delete localStorage.tvsPass;delete sessionStorage.tvsPass;location.reload()};
+load(true);setInterval(load,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script></body></html>

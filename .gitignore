@@ -1,0 +1,4 @@
+# Raw reports hold customer names and phone numbers. Never commit them.
+*.xlsx
+*.xls
+*.csv
