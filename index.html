@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=3"></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TVS Lanka Service Dashboard</title><link rel="stylesheet" href="assets/style.css?v=4"></head><body><main>
 <form id="login" class="card narrow" hidden><h1>TVS Lanka Service Dashboard</h1><p class="sub">Job cards and PSF by dealer</p>
 <label for="pass">Passcode</label><input id="pass" type="password" autocomplete="current-password" required>
 <label><input id="keep" type="checkbox" checked>Remember on this device</label><button class="main">Open dashboard</button><p id="msg" class="err" role="alert"></p></form>
@@ -7,7 +7,7 @@
 <div class="card"><h2>Job cards per day</h2><p id="csub" class="sub"></p><div id="chart" class="chart"></div><div id="days" class="days"></div></div>
 <div class="card"><h2 id="ttitle"></h2><p class="sub" id="tsub"></p><div class="scroll"><table id="tbl"></table></div></div>
 <p class="sub"><button id="out">Sign out</button></p></section><div id="tip" hidden></div></main>
-<script src="assets/core.js?v=3"></script><script>
+<script src="assets/core.js?v=4"></script><script>
 const $=i=>document.getElementById(i),{esc,sum,UNASSIGNED,MON}=Core,f=n=>Math.round(n).toLocaleString('en-US'),pc=x=>x==null?'–':(x*100).toFixed(1)+'%';
 let pass=localStorage.tvsPass||sessionStorage.tvsPass||'',raw='',D=null,exec=null,dealer=null,sort={k:'n',d:-1};
 async function load(first){

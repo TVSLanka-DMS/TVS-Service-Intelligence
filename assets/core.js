@@ -107,6 +107,9 @@
   }
 
   const UNASSIGNED = 'Not assigned';
+  /* Names in the reports -> names on the dashboard */
+  const RENAME = { 'vacant b': 'Kirishanthan' };
+  const execName = n => RENAME[key(n)] || n;
   /* src = {jobs, inflow, psf} -> one row per dealer for the dashboard */
   function build(src) {
     const { jobs, inflow, psf } = src; if (!jobs) return null;
@@ -122,7 +125,7 @@
     const ids = new Set([...Object.keys(jobs.dealers), ...Object.keys(inflow?.dealers || {}), ...Object.keys(psfOk ? psf.dealers : {})]), out = [];
     for (const id of ids) {
       const j = jobs.dealers[id], i = inflow?.dealers[id], p = psf?.dealers[id], ps = psfOk ? p : null;
-      const r = { id, name: i?.name || j?.name || p?.name || id, town: i?.town || j?.town || '', dist: i?.dist || '', exec: i?.exec || p?.exec || UNASSIGNED,
+      const r = { id, name: i?.name || j?.name || p?.name || id, town: i?.town || j?.town || '', dist: i?.dist || '', exec: execName(i?.exec || p?.exec || UNASSIGNED),
         n: j?.n || 0, paid: j?.paid || 0, free: j?.free || 0, open: j?.open || 0, daily: j?.daily || Array(31).fill(0),
         tgt: (yearOk && i?.t[m]) || 0, due: ps?.due || 0, done: ps?.done || 0, dis: ps?.dis || 0, att: ps?.att || 0 };
       if (r.n || r.tgt || r.due) out.push(r);

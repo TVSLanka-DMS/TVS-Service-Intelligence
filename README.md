@@ -38,6 +38,7 @@ Never write passcodes in this repository. An old passcode still opens old versio
 
 - **Duplicates:** rows with the same Dealer ID, Branch ID, Job Card ID, Frame Number and Kilometers count once.
 - **Executive and target:** from the sheet INFLOW DEALER WISE (`NEW SE`, `DMS CODE`, `... TOTAL TARGET`).
+- **Executive names:** `RENAME` in `assets/core.js` changes a name from the reports for display. Passcodes use the displayed name.
 - **C14 (dealer 70157):** not in INFLOW DEALER WISE, so its executive is set in `assets/core.js` (`OUTLETS`) and its target comes from the `C 14` row of INFLOW ACHIEVEMENT.
 - **PSF:** from the sheet PSF Dealer Wise.
 - **Paid / Free / Other:** from Service Type. The inflow report's "Paid actual" is Paid + Free here.
